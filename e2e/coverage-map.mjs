@@ -58,6 +58,8 @@ export const commandCoverage = {
       "update_profile_vpn",
       "update_profile_tags",
       "update_profile_note",
+      "update_profile_avatar",
+      "create_local_backup",
       "update_profile_clear_on_close",
       "download_behavior::set_profile_save_downloads",
       "update_profile_launch_hook",

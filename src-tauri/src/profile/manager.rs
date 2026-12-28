@@ -480,6 +480,7 @@ impl ProfileManager {
           tags: Vec::new(),
           note: None,
           note_icon: None,
+          avatar_data_url: None,
           note_color: None,
           external_id: None,
           window_color: None,
@@ -600,6 +601,7 @@ impl ProfileManager {
       tags: Vec::new(),
       note: None,
       note_icon: None,
+      avatar_data_url: None,
       note_color: None,
       external_id: None,
       // A random-looking pastel derived from the (random) profile id, so every
@@ -1421,6 +1423,37 @@ impl ProfileManager {
     Ok(profile)
   }
 
+  /// Donut Kita: set or clear the card avatar image (small data URL).
+  pub fn update_profile_avatar(
+    &self,
+    profile_id: &str,
+    avatar_data_url: Option<String>,
+  ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
+    if let Some(url) = &avatar_data_url {
+      let ok = (url.starts_with("data:image/png;base64,")
+        || url.starts_with("data:image/jpeg;base64,")
+        || url.starts_with("data:image/webp;base64,"))
+        && url.len() <= 300_000;
+      if !ok {
+        return Err("avatar must be a small png/jpeg/webp data URL".into());
+      }
+    }
+    let mut profile = self.find_profile(profile_id)?;
+    if profile.avatar_data_url == avatar_data_url {
+      return Ok(profile);
+    }
+    profile.avatar_data_url = avatar_data_url;
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
+    self.save_profile(&profile)?;
+    crate::sync::queue_profile_sync_if_eligible(&profile);
+    if let Err(e) = events::emit_empty("profiles-changed") {
+      log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
+    }
+    Ok(profile)
+  }
+
   /// Downloads save without asking, keeping a folder chosen earlier, or ask
   /// again. A browser running here takes the change at once.
   pub fn update_profile_save_downloads(
@@ -2036,6 +2069,7 @@ impl ProfileManager {
       tags: source.tags,
       note: source.note,
       note_icon: source.note_icon,
+      avatar_data_url: source.avatar_data_url,
       note_color: source.note_color,
       // The copy is another account.
       external_id: None,
@@ -3285,6 +3319,20 @@ pub async fn update_profile_note(
     ProfileManager::instance()
       .update_profile_note(&profile_id, note)
       .map_err(|e| crate::wrap_backend_error(e, "Failed to update profile note"))
+  })
+  .await
+}
+
+/// Donut Kita: set or clear the card avatar image.
+#[tauri::command]
+pub async fn update_profile_avatar(
+  profile_id: String,
+  avatar_data_url: Option<String>,
+) -> Result<BrowserProfile, String> {
+  edit_off_main_thread(move || {
+    ProfileManager::instance()
+      .update_profile_avatar(&profile_id, avatar_data_url)
+      .map_err(|e| crate::wrap_backend_error(e, "Failed to update profile avatar"))
   })
   .await
 }

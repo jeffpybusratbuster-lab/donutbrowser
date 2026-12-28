@@ -62,6 +62,10 @@ pub struct BrowserProfile {
   /// One of `profile::note::NOTE_COLORS`, a theme color for the icon.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub note_color: Option<String>,
+  /// Donut Kita: the person's own avatar image for the card view, a small
+  /// `data:image/...;base64,...` URL. Additive; older builds ignore it.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub avatar_data_url: Option<String>,
   /// The person's own key for the account, such as a row of their table. A
   /// table import skips a row whose key a profile already has.
   #[serde(default, skip_serializing_if = "Option::is_none")]

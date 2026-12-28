@@ -755,6 +755,7 @@ mod tests {
       tags: Vec::new(),
       note: None,
       note_icon: None,
+      avatar_data_url: None,
       note_color: None,
       external_id: None,
       window_color: None,

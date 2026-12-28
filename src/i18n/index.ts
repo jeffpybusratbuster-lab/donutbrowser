@@ -4,6 +4,7 @@ import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
 
 export const SUPPORTED_LANGUAGES = [
+  { code: "id", name: "Indonesian", nativeName: "Bahasa Indonesia" },
   { code: "en", name: "English", nativeName: "English" },
   { code: "es", name: "Spanish", nativeName: "Español" },
   { code: "pt", name: "Portuguese", nativeName: "Português" },

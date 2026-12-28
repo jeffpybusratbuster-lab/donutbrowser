@@ -203,6 +203,7 @@ mod geoip_downloader;
 mod geolocation;
 mod group_bookmarks;
 mod group_manager;
+mod local_backup;
 mod human_hold;
 mod human_typing;
 mod indexed_db;
@@ -321,7 +322,7 @@ use profile::manager::{
   bulk_update_profiles, check_browser_status, clone_profile, create_browser_profile_new,
   delete_profile, list_browser_profiles, rename_profile, update_profile_clear_on_close,
   update_profile_dns_blocklist, update_profile_dns_server, update_profile_launch_hook,
-  update_profile_note, update_profile_proxy, update_profile_proxy_bypass_rules,
+  update_profile_note, update_profile_avatar, update_profile_proxy, update_profile_proxy_bypass_rules,
   update_profile_start_urls, update_profile_tags, update_profile_vpn, update_profile_window_color,
   update_wayfern_config,
 };
@@ -2081,6 +2082,7 @@ async fn generate_sample_fingerprint(
     tags: Vec::new(),
     note: None,
     note_icon: None,
+    avatar_data_url: None,
     note_color: None,
     external_id: None,
     window_color: None,
@@ -3609,6 +3611,7 @@ pub fn run_with_builder(
       update_profile_vpn,
       update_profile_tags,
       update_profile_note,
+      update_profile_avatar,
       update_profile_clear_on_close,
       download_behavior::set_profile_save_downloads,
       update_profile_launch_hook,
@@ -3997,6 +4000,7 @@ pub fn run_with_builder(
       lock_profile,
       is_profile_locked,
       ephemeral_dirs::get_ephemeral_storage_status,
+      local_backup::create_local_backup,
       sync::restore_points::list_restore_points,
       sync::restore_points::create_restore_point,
       sync::restore_points::delete_restore_point,

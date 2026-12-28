@@ -1,0 +1,91 @@
+name: Donut Kita Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [donut-kita]
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: Build frontend
+        run: pnpm exec vite build
+
+      - name: Build sidecar binary
+        shell: bash
+        working-directory: ./src-tauri
+        run: cargo build --bin donut-proxy --target x86_64-pc-windows-msvc --release
+
+      - name: Copy sidecar binary
+        shell: bash
+        run: |
+          mkdir -p src-tauri/binaries
+          cp src-tauri/target/x86_64-pc-windows-msvc/release/donut-proxy.exe \
+            src-tauri/binaries/donut-proxy-x86_64-pc-windows-msvc.exe
+
+      - name: Download verified Xray-core sidecar
+        run: node src-tauri/download-xray.mjs --target x86_64-pc-windows-msvc
+
+      - name: Build Tauri app (NSIS)
+        shell: bash
+        env:
+          TARGET: x86_64-pc-windows-msvc
+        run: pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis
+
+      - name: Create portable ZIP
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          PORTABLE_DIR="DonutKita-Portable"
+          mkdir -p "$PORTABLE_DIR"
+          cp "src-tauri/target/x86_64-pc-windows-msvc/release/donutbrowser.exe" \
+            "$PORTABLE_DIR/DonutKita.exe"
+          cp "src-tauri/target/x86_64-pc-windows-msvc/release/donut-proxy.exe" "$PORTABLE_DIR/"
+          cp "src-tauri/binaries/xray-x86_64-pc-windows-msvc.exe" "$PORTABLE_DIR/xray.exe"
+          mkdir -p "$PORTABLE_DIR/licenses"
+          cp "src-tauri/binaries/xray-LICENSE.txt" "$PORTABLE_DIR/licenses/Xray-core-LICENSE.txt"
+          touch "$PORTABLE_DIR/.portable"
+          7z a "DonutKita_${VERSION}_x64-portable.zip" "$PORTABLE_DIR"
+          sha256sum "DonutKita_${VERSION}_x64-portable.zip" > SHA256SUMS.txt
+          ls -la "DonutKita_${VERSION}_x64-portable.zip"
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: DonutKita-windows-portable
+          path: |
+            DonutKita_*_x64-portable.zip
+            SHA256SUMS.txt
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+          if-no-files-found: error

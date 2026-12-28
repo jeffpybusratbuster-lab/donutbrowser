@@ -50,6 +50,7 @@ import {
   PreLaunchGateDialog,
   sharedExitText,
 } from "@/components/pre-launch-gate-dialog";
+import { ProfileCards } from "@/components/profile-cards";
 import {
   createJobId,
   makeProfileInToast,
@@ -679,6 +680,12 @@ export default function Home() {
     useState<string[]>([]);
   const [selectedProfiles, setSelectedProfiles] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [profileViewMode, setProfileViewMode] = useState<"cards" | "table">(
+    () =>
+      localStorage.getItem("donut-kita.profileView") === "table"
+        ? "table"
+        : "cards",
+  );
   const [pendingUrls, setPendingUrls] = useState<PendingUrl[]>([]);
   const [currentProfileForWayfernConfig, setCurrentProfileForWayfernConfig] =
     useState<BrowserProfile | null>(null);
@@ -3388,97 +3395,135 @@ export default function Home() {
                       onRetry={retryProfiles}
                     />
                   )}
-                  <ProfilesDataTable
-                    profilesUnavailable={profilesUnavailable}
-                    onRetryLoad={retryProfiles}
-                    onShowProfilesFolder={showProfilesFolder}
-                    profileStatuses={profileStatuses}
-                    isLoading={isLoading && profiles.length === 0}
-                    showOnboardingEmptyState={profiles.length === 0}
-                    profiles={profileFilters.rows}
-                    filterControls={
-                      <TableFilterControls
-                        {...profileFilters}
-                        query={searchQuery}
-                        onQueryChange={changeProfileSearch}
-                        showSearch={false}
-                        count={profileFilters.rows.length}
-                        total={profilesInGroup.length}
-                        onReset={clearProfileFilters}
-                      />
-                    }
-                    onClearFilters={clearProfileFilters}
-                    allProfiles={profiles}
-                    infoDialogProfile={profileInfoDialog}
-                    infoOpenMethod={profileInfoOpenMethod}
-                    onInfoOpenMethodChange={setProfileInfoOpenMethod}
-                    onInfoDialogProfileChange={setProfileInfoDialog}
-                    onLaunchProfile={launchProfile}
-                    onCancelLaunch={cancelLaunch}
-                    onKillProfile={handleKillProfile}
-                    onCloneProfile={handleCloneProfile}
-                    onDeleteProfile={handleDeleteProfile}
-                    onRenameProfile={handleRenameProfile}
-                    onConfigureWayfern={handleConfigureWayfern}
-                    onCopyCookiesToProfile={handleCopyCookiesToProfile}
-                    onOpenCookieManagement={handleOpenCookieManagement}
-                    runningProfiles={runningProfiles}
-                    extensionGroups={extensionGroups}
-                    isUpdating={isUpdating}
-                    onDeleteSelectedProfiles={handleDeleteSelectedProfiles}
-                    onAssignProfilesToGroup={handleAssignProfilesToGroup}
-                    onAssignProfilesToProxy={handleAssignProfilesToProxy}
-                    selectedGroupId={selectedGroupId}
-                    selectedProfiles={selectedProfiles}
-                    onSelectedProfilesChange={setSelectedProfiles}
-                    onBulkDelete={handleBulkDelete}
-                    onBulkGroupAssignment={handleBulkGroupAssignment}
-                    onBulkProxyAssignment={handleBulkProxyAssignment}
-                    onBulkProxyDistribution={handleBulkProxyDistribution}
-                    onBulkCopyCookies={handleBulkCopyCookies}
-                    onBulkRun={handleBulkRun}
-                    onBulkStop={handleBulkStop}
-                    onRunAgentTask={
-                      agent.entitled ? handleRunAgentTask : undefined
-                    }
-                    bulkActionsUnlocked={automationUnlocked}
-                    onBulkExtensionGroupAssignment={
-                      handleBulkExtensionGroupAssignment
-                    }
-                    onAssignExtensionGroup={handleAssignExtensionGroup}
-                    onOpenProfileSyncDialog={handleOpenProfileSyncDialog}
-                    onToggleProfileSync={handleToggleProfileSync}
-                    crossOsUnlocked={crossOsUnlocked}
-                    syncUnlocked={syncUnlocked}
-                    getProfileSyncInfo={getProfileSyncInfo}
-                    onLaunchWithSync={(profile) => {
-                      setSyncLeaderProfile(profile);
-                    }}
-                    onCreateProfile={openCreateProfile}
-                    onImportProfiles={() => {
-                      handleRailNavigate("import");
-                    }}
-                    launchErrors={launchErrors}
-                    onCreateProfileInGroup={openCreateProfile}
-                    onMoveProfilesHere={handleMoveProfilesHere}
-                    onBulkEnableSync={() => void handleBulkEnableSync()}
-                    onDuplicateProfile={(profile) =>
-                      void handleDuplicateProfile(profile)
-                    }
-                    onLockProfile={(profile) => void handleLockProfile(profile)}
-                    onRunRemote={(profile) => void handleRunRemote(profile)}
-                    onAskAgent={
-                      agent.entitled
-                        ? (profile) => {
-                            handleAskAgent(profile.id);
-                          }
-                        : undefined
-                    }
-                    agentActivity={agent.entitled ? agentActivity : undefined}
-                    onOpenAgentSource={openAgentPane}
-                    agentHolds={agentConsole.holds}
-                    onAgentHandBack={handBackAgentProfile}
-                  />
+                  <div className="mb-2 flex shrink-0 items-center justify-end gap-1">
+                    {(["cards", "table"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        className={
+                          profileViewMode === mode
+                            ? "rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+                            : "rounded-full bg-foreground/5 px-3 py-1 text-xs"
+                        }
+                        onClick={() => {
+                          setProfileViewMode(mode);
+                          localStorage.setItem("donut-kita.profileView", mode);
+                        }}
+                      >
+                        {t(
+                          mode === "cards"
+                            ? "donutKita.cardsView"
+                            : "donutKita.tableView",
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                  {profileViewMode === "cards" ? (
+                    <ProfileCards
+                      profiles={profileFilters.rows}
+                      allProfiles={profiles}
+                      groups={orderedGroups}
+                      statuses={profileStatuses}
+                      proxies={storedProxies}
+                      runningProfiles={runningProfiles}
+                      onLaunchProfile={launchProfile}
+                      onKillProfile={handleKillProfile}
+                    />
+                  ) : (
+                    <ProfilesDataTable
+                      profilesUnavailable={profilesUnavailable}
+                      onRetryLoad={retryProfiles}
+                      onShowProfilesFolder={showProfilesFolder}
+                      profileStatuses={profileStatuses}
+                      isLoading={isLoading && profiles.length === 0}
+                      showOnboardingEmptyState={profiles.length === 0}
+                      profiles={profileFilters.rows}
+                      filterControls={
+                        <TableFilterControls
+                          {...profileFilters}
+                          query={searchQuery}
+                          onQueryChange={changeProfileSearch}
+                          showSearch={false}
+                          count={profileFilters.rows.length}
+                          total={profilesInGroup.length}
+                          onReset={clearProfileFilters}
+                        />
+                      }
+                      onClearFilters={clearProfileFilters}
+                      allProfiles={profiles}
+                      infoDialogProfile={profileInfoDialog}
+                      infoOpenMethod={profileInfoOpenMethod}
+                      onInfoOpenMethodChange={setProfileInfoOpenMethod}
+                      onInfoDialogProfileChange={setProfileInfoDialog}
+                      onLaunchProfile={launchProfile}
+                      onCancelLaunch={cancelLaunch}
+                      onKillProfile={handleKillProfile}
+                      onCloneProfile={handleCloneProfile}
+                      onDeleteProfile={handleDeleteProfile}
+                      onRenameProfile={handleRenameProfile}
+                      onConfigureWayfern={handleConfigureWayfern}
+                      onCopyCookiesToProfile={handleCopyCookiesToProfile}
+                      onOpenCookieManagement={handleOpenCookieManagement}
+                      runningProfiles={runningProfiles}
+                      extensionGroups={extensionGroups}
+                      isUpdating={isUpdating}
+                      onDeleteSelectedProfiles={handleDeleteSelectedProfiles}
+                      onAssignProfilesToGroup={handleAssignProfilesToGroup}
+                      onAssignProfilesToProxy={handleAssignProfilesToProxy}
+                      selectedGroupId={selectedGroupId}
+                      selectedProfiles={selectedProfiles}
+                      onSelectedProfilesChange={setSelectedProfiles}
+                      onBulkDelete={handleBulkDelete}
+                      onBulkGroupAssignment={handleBulkGroupAssignment}
+                      onBulkProxyAssignment={handleBulkProxyAssignment}
+                      onBulkProxyDistribution={handleBulkProxyDistribution}
+                      onBulkCopyCookies={handleBulkCopyCookies}
+                      onBulkRun={handleBulkRun}
+                      onBulkStop={handleBulkStop}
+                      onRunAgentTask={
+                        agent.entitled ? handleRunAgentTask : undefined
+                      }
+                      bulkActionsUnlocked={automationUnlocked}
+                      onBulkExtensionGroupAssignment={
+                        handleBulkExtensionGroupAssignment
+                      }
+                      onAssignExtensionGroup={handleAssignExtensionGroup}
+                      onOpenProfileSyncDialog={handleOpenProfileSyncDialog}
+                      onToggleProfileSync={handleToggleProfileSync}
+                      crossOsUnlocked={crossOsUnlocked}
+                      syncUnlocked={syncUnlocked}
+                      getProfileSyncInfo={getProfileSyncInfo}
+                      onLaunchWithSync={(profile) => {
+                        setSyncLeaderProfile(profile);
+                      }}
+                      onCreateProfile={openCreateProfile}
+                      onImportProfiles={() => {
+                        handleRailNavigate("import");
+                      }}
+                      launchErrors={launchErrors}
+                      onCreateProfileInGroup={openCreateProfile}
+                      onMoveProfilesHere={handleMoveProfilesHere}
+                      onBulkEnableSync={() => void handleBulkEnableSync()}
+                      onDuplicateProfile={(profile) =>
+                        void handleDuplicateProfile(profile)
+                      }
+                      onLockProfile={(profile) =>
+                        void handleLockProfile(profile)
+                      }
+                      onRunRemote={(profile) => void handleRunRemote(profile)}
+                      onAskAgent={
+                        agent.entitled
+                          ? (profile) => {
+                              handleAskAgent(profile.id);
+                            }
+                          : undefined
+                      }
+                      agentActivity={agent.entitled ? agentActivity : undefined}
+                      onOpenAgentSource={openAgentPane}
+                      agentHolds={agentConsole.holds}
+                      onAgentHandBack={handBackAgentProfile}
+                    />
+                  )}
                   <TipCoachMark
                     flow={tipsFlow}
                     page={currentPage}

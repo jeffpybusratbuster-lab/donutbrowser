@@ -2222,6 +2222,9 @@ rm "{}"
 
 #[tauri::command]
 pub async fn check_for_app_updates() -> Result<Option<AppUpdateInfo>, String> {
+  // Donut Kita fork: upstream auto-update is disabled so an official
+  // release can never overwrite this build.
+  return Ok(None);
   #[cfg(feature = "e2e")]
   if crate::e2e_automation_enabled()
     && std::env::var_os("DONUT_E2E_DISABLE_STARTUP_NETWORK").is_some()
@@ -2284,6 +2287,9 @@ pub async fn restart_application() -> Result<(), String> {
 
 #[tauri::command]
 pub async fn check_for_app_updates_manual() -> Result<Option<AppUpdateInfo>, String> {
+  // Donut Kita fork: upstream auto-update is disabled so an official
+  // release can never overwrite this build.
+  return Ok(None);
   #[cfg(feature = "e2e")]
   if crate::e2e_automation_enabled()
     && std::env::var_os("DONUT_E2E_DISABLE_STARTUP_NETWORK").is_some()

@@ -157,7 +157,7 @@ const emptyProfileDraft = (name: string): ProfileDraft => ({
   advancedOpen: false,
   dnsBlocklist: "",
   dnsServer: "",
-  startPages: "",
+  startPages: "https://www.google.com/",
   launchHook: "",
   wayfernConfig: defaultWayfernConfig(),
   ephemeral: false,
